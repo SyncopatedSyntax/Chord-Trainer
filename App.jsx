@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef, memo } from "react";
-import { AppHeader, TabBar } from "@fretworks/design";
-import { reloadApp } from "./pwa.js";
+import { AppHeader, TabBar, KeyPicker, SupportBanner, TextSizeSetting, DevTools, AboutCard } from "@fretworks/design";
 import CHORDS from "./data/chords.json";
 import { OPEN_MIDI, NOTE_NAMES, DC, CATS, DEG_HINT } from "./data/theory.js";
 import PROGS_RN from "./data/progressions.json";
@@ -689,11 +688,7 @@ function ProgressionsTab({showDeg}){
               {showCowboy?'🎸 Open Pos.':'🎸 Open Pos.'}
             </button>
           </div>
-          <div style={{display:'flex',flexWrap:'wrap',gap:'4px'}}>
-            {NOTE_NAMES.map((n,i)=>(
-              <button key={i} onClick={()=>setKeyNote(i)} style={{padding:'4px 8px',borderRadius:'7px',cursor:'pointer',fontSize:'12px',fontWeight:700,border:`1px solid ${i===keyNote?'#ffd93d':'#2a2840'}`,background:i===keyNote?'#ffd93d22':'transparent',color:i===keyNote?'#ffd93d':'#777',transition:'all .15s',minHeight:'30px'}}>{n}</button>
-            ))}
-          </div>
+          <KeyPicker keys={NOTE_NAMES} value={keyNote} onChange={setKeyNote} accent="#ffd93d" ink="#111"/>
           {showCowboy&&<div style={{fontSize:'10px',color:'#74b9ff',marginTop:'5px'}}>Using open/cowboy voicings where available</div>}
         </div>
         <div style={{display:'flex',gap:'8px',flexWrap:'wrap',justifyContent:'center',marginBottom:'14px'}}>
@@ -742,11 +737,7 @@ function ProgressionsTab({showDeg}){
             🎸 Open Pos.
           </button>
         </div>
-        <div style={{display:'flex',flexWrap:'wrap',gap:'3px'}}>
-          {NOTE_NAMES.map((n,i)=>(
-            <button key={i} onClick={()=>setKeyNote(i)} style={{padding:'4px 7px',borderRadius:'6px',cursor:'pointer',fontSize:'11px',fontWeight:700,border:`1px solid ${i===keyNote?'#ffd93d':'#2a2840'}`,background:i===keyNote?'#ffd93d22':'transparent',color:i===keyNote?'#ffd93d':'#666',transition:'all .15s',minHeight:'28px'}}>{n}</button>
-          ))}
-        </div>
+        <KeyPicker keys={NOTE_NAMES} value={keyNote} onChange={setKeyNote} accent="#ffd93d" ink="#111"/>
         {showCowboy&&<div style={{fontSize:'10px',color:'#74b9ff',marginTop:'5px'}}>Open/cowboy voicings where available</div>}
       </div>
       <div style={{position:'relative',marginBottom:'10px'}}>
@@ -850,25 +841,11 @@ function ChordDetail({chord,onBack,showDeg,setShowDeg,mastered,onToggleMastered}
               <div style={{fontSize:'10px',color:'#888',textTransform:'uppercase',letterSpacing:'2px'}}>Transpose root</div>
               {transRoot!==null&&<button onClick={()=>setTransRoot(null)} style={{fontSize:'10px',color:'#aaa',background:'transparent',border:'1px solid #2a2840',borderRadius:'6px',padding:'2px 8px',cursor:'pointer',touchAction:'manipulation'}}>Reset</button>}
             </div>
-            <div style={{display:'flex',flexWrap:'wrap',gap:'4px'}}>
-              {NOTE_NAMES.map((n,i)=>{
-                const isActive=transRoot===null?i===currentRoot:i===transRoot;
-                const isOriginal=i===currentRoot;
-                const canUse=validRoots.has(i);
-                return(
-                  <button key={i} onClick={()=>canUse&&setTransRoot(i===currentRoot?null:i)} disabled={!canUse}
-                    style={{padding:'5px 8px',borderRadius:'7px',cursor:canUse?'pointer':'not-allowed',fontSize:'12px',fontWeight:700,
-                      border:`1px solid ${isActive?'#ffd93d':canUse?'#2a2840':'#1a1928'}`,
-                      background:isActive?'#ffd93d22':canUse?'transparent':'transparent',
-                      color:isActive?'#ffd93d':canUse?'#888':'#333',
-                      transition:'all .15s',minHeight:'32px',
-                      textDecoration:!canUse?'line-through':'none',opacity:!canUse?0.35:1,
-                      touchAction:'manipulation'}}>
-                    {n}{isOriginal&&transRoot!==null?'*':''}
-                  </button>
-                );
-              })}
-            </div>
+            <KeyPicker keys={NOTE_NAMES} label="Transpose root" accent="#ffd93d" ink="#111"
+              value={transRoot===null?currentRoot:transRoot}
+              onChange={i=>setTransRoot(i===currentRoot?null:i)}
+              isDisabled={i=>!validRoots.has(i)}
+              mark={i=>i===currentRoot&&transRoot!==null?'*':null}/>
             {transRoot!==null&&<div style={{fontSize:'11px',color:'#ffd93d',marginTop:'6px'}}>Showing {NOTE_NAMES[transRoot]} · fret {displayVoicings[0].sf} &nbsp;<span style={{color:'#666',fontSize:'10px'}}>* = original root ({NOTE_NAMES[currentRoot]})</span></div>}
             {transRoot===null&&<div style={{fontSize:'10px',color:'#555',marginTop:'5px'}}>Greyed notes cannot be played in this shape</div>}
           </div>
@@ -1649,30 +1626,12 @@ function DebugPanel(){
   );
 }
 
-function SettingsTab(){
-  const[updating,setUpdating]=useState(false);
-  const onUpdate=async()=>{if(updating)return;setUpdating(true);try{await reloadApp();}catch(e){}
-    // reloadApp reloads the page on success; if we're still here after a beat
-    // with nothing to update, drop back to the idle label.
-    setTimeout(()=>setUpdating(false),7000);
-  };
+// Settings, in the toolbox's standard order: the coffee banner, this app's own
+// settings (the editors), text size, progress, developer tools, About.
+function SettingsTab({backup}){
   return(
     <div style={{padding:'14px',maxWidth:'560px',margin:'0 auto'}}>
-      <div style={{fontSize:'15px',fontWeight:900,color:'#fff',marginBottom:'10px'}}>Settings</div>
-      {/* ── App version / update ── */}
-      <div style={{background:'#13121f',borderRadius:'11px',border:'1px solid #2a2840',padding:'11px 12px',marginBottom:'10px',display:'flex',alignItems:'center',gap:'10px'}}>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:'13px',fontWeight:700,color:'#fff'}}>App Updates</div>
-          <div style={{fontSize:'11px',color:'#888',marginTop:'2px',lineHeight:'1.4'}}>{updating?'Checking for a new version and reloading…':'Installed and works offline. Tap Update to load the newest version when one is available.'}</div>
-          <div style={{fontSize:'10px',color:'#555',marginTop:'4px',fontFamily:'monospace'}}>Build {BUILD_ID}</div>
-        </div>
-        <button onClick={onUpdate} disabled={updating}
-          style={{background:'#ffd93d',color:'#111',border:'none',padding:'9px 14px',borderRadius:'9px',
-            fontSize:'12px',fontWeight:800,cursor:updating?'default':'pointer',minHeight:'40px',whiteSpace:'nowrap',
-            opacity:updating?0.7:1,touchAction:'manipulation',WebkitTapHighlightColor:'transparent'}}>
-          <span className={updating?'ct-spin':''}>↻</span> {updating?'Updating…':'Update'}
-        </button>
-      </div>
+      <SupportBanner/>
       {/* ── Editors ── */}
       <div style={{background:'#13121f',borderRadius:'11px',border:'1px solid #2a2840',padding:'11px 12px',marginBottom:'10px'}}>
         <div style={{fontSize:'13px',fontWeight:700,color:'#fff'}}>🎛 Editors</div>
@@ -1688,8 +1647,10 @@ function SettingsTab(){
               touchAction:'manipulation',WebkitTapHighlightColor:'transparent'}}>🎵 Progression Editor ↗</a>
         </div>
       </div>
-      {/* ── DEBUG ── */}
-      <DebugPanel/>
+      <TextSizeSetting accent="#ffd93d" ink="#111"/>
+      {backup}
+      <DevTools><DebugPanel/></DevTools>
+      <AboutCard buildId={BUILD_ID} accent="#ffd93d" ink="#111"/>
     </div>
   );
 }
@@ -1706,7 +1667,7 @@ function HelpTab(){
     ]},
     {icon:'🎯',title:'Quiz',color:'#4ecdc4',desc:'Two modes:',sub:[{label:'Chord Quiz',text:'Name→Shape or Shape→Name. Filter by category.'},{label:'Scale Degrees',text:'Tap the dot on the diagram matching the asked degree. Wrong answers reveal all degrees before you move on.'}]},
     {icon:'💪',title:'Weak',color:'#ff6b6b',desc:'Auto-tracks problem areas:',sub:[{label:'Weak Chords',text:'Chords answered incorrectly or with a degraded SRS ease factor.'},{label:'Weak Degrees',text:"Specific degree+chord combos you've struggled to identify."}]},
-    {icon:'💾',title:'Export / Import',color:'#fd79a8',desc:"Your progress is saved automatically and persists across sessions. Use ⬆⬇ Data in the header to export a JSON backup or import on another device."},
+    {icon:'💾',title:'Export / Import',color:'#fd79a8',desc:"Your progress is saved automatically and persists across sessions. Use Progress backup in Settings to export a JSON backup or import it on another device."},
   ];
   const tiers=[
     {id:'guide',tier:'Guide Tones',stars:'★★★',color:'#ffd93d',short:'3, b3, 7, b7 — define the chord. Target these.',desc:'The 3rd and 7th define chord quality and create smooth voice leading. Bass covers the root — soloists target guide tones.',degrees:[{d:'3',note:'Defines major quality'},{d:'b3',note:'Defines minor quality'},{d:'7',note:'Lift and colour'},{d:'b7',note:'Tension & resolution'}]},
@@ -1973,7 +1934,7 @@ export default function App(){
       <TabBar toolKey="chord" tabs={TABS} active={tab} onChange={(id)=>{setTab(id);if(scrollRef.current)scrollRef.current.scrollTop=0;}} />
       {/* Safe-area bottom padding + extra room for install banner */}
       {/* Scrollable content — flex:1 takes remaining height below header+tabbar */}
-      <div ref={scrollRef} style={{flex:1,overflowY:'auto',WebkitOverflowScrolling:'touch',overscrollBehaviorY:'none'}}>
+      <div ref={scrollRef} className="fw-zoom" style={{flex:1,overflowY:'auto',WebkitOverflowScrolling:'touch',overscrollBehaviorY:'none'}}>
         <div style={{paddingBottom:'max(32px,env(safe-area-inset-bottom))'}}>
         {tab==='daily'&&<ChordsOfDay srsData={srs} showDeg={showDeg} setShowDeg={setShowDeg} onMarkReviewed={onMarkReviewed} mastered={mastered} onToggleMastered={onToggleMastered} scrollRef={scrollRef}/>}
         {tab==='library'&&<Library showDeg={showDeg} setShowDeg={setShowDeg} mastered={mastered} onToggleMastered={onToggleMastered} scrollRef={scrollRef}/>}
@@ -1981,9 +1942,9 @@ export default function App(){
         {tab==='quiz'&&<QuizTab showDeg={showDeg} onChordQuizDone={onChordQuizDone} onDegDone={onDegDone}/>}
         {tab==='weak'&&<WeakTab history={hist} degHist={degHist} srs={srs} showDeg={showDeg} onComplete={onChordQuizDone}/>}
         {tab==='help'&&<HelpTab/>}
-        {tab==='settings'&&(<>
-          <div style={{maxWidth:'560px',margin:'0 auto',padding:'14px 14px 0'}}>
-            <div style={{background:'#13121f',border:'1px solid #2a2840',borderRadius:'12px',padding:'12px 13px'}}>
+        {tab==='settings'&&(
+          <SettingsTab backup={
+            <div style={{background:'#13121f',border:'1px solid #2a2840',borderRadius:'11px',padding:'12px 13px',marginBottom:'10px'}}>
               <div style={{fontSize:'13px',fontWeight:700,color:'#fff',marginBottom:'8px'}}>📦 Progress backup</div>
               <div style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
                 <button onClick={exportData} style={{background:'#a29bfe22',color:'#a29bfe',border:'1px solid #a29bfe44',padding:'7px 14px',borderRadius:'8px',cursor:'pointer',fontSize:'12px',fontWeight:700,minHeight:'38px',touchAction:'manipulation'}}>Export ↓</button>
@@ -1992,9 +1953,8 @@ export default function App(){
                 <span style={{fontSize:'10px',color:'#555',marginLeft:'auto'}}>{Object.keys(srs).length} SRS · {hist.length} history · {degHist.length} deg</span>
               </div>
             </div>
-          </div>
-          <SettingsTab/>
-        </>)}
+          }/>
+        )}
       {showAudioHint&&(
           <AudioHintPanel
             onDismiss10={()=>{

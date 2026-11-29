@@ -86,7 +86,10 @@ drive the Weak tab.
 - **Weak** 💪 — auto-tracked chords and degree+chord combos under ~70%
   accuracy; one-tap drill.
 - **Guide** 📖 — in-app help + PWA update instructions.
-- **Settings** ⚙️ — progress export/import (JSON backup), build-version stamp.
+- **Settings** ⚙️ — the toolbox's standard order: ☕ banner, the Chord and
+  Progression editors, text size, progress backup, Developer tools (the debug
+  panel), About (build stamp, Update). Every key choice — Progs and the chord
+  transposer — is the shared `KeyPicker`.
 
 ## The editor (`/editor.html`)
 A **separate, no-code visual chord-data editor** — the pattern Triad Trainer's
